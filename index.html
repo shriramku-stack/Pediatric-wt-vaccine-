@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pediatric Weight & Vaccine Tracker | Shakambhari Clinic</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f7f4;
+      color: #1f2937;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: #ffffff;
+      padding: 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 20px; margin-bottom: 4px; }
+    .header p { font-size: 13px; opacity: 0.92; }
+    .content { padding: 20px; }
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #0d9488; }
+    .row { display: flex; gap: 10px; }
+    .row .form-group { flex: 1; }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary { background: #0d9488; color: #ffffff; }
+    .btn-whatsapp { background: #25D366; color: #ffffff; margin-top: 10px; }
+    .result-box {
+      display: none;
+      margin-top: 18px;
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .result-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f766e;
+      margin-bottom: 8px;
+    }
+    .info-line { font-size: 14px; margin-bottom: 6px; }
+    .vaccine-list { margin-top: 10px; padding-left: 18px; font-size: 13.5px; }
+    .vaccine-list li { margin-bottom: 4px; }
+    .note {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+      padding-top: 8px;
+    }
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+      padding: 12px;
+      background: #f9fafb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Dr. Shriram D. Kulkarni</h1>
+      <p>B.A.M.S., D.E.M.S. | Reg. No. I-69367-A1<br>Shakambhari Clinic, Lanja</p>
+    </div>
+
+    <div class="content">
+      <h2 style="font-size:16px; color:#0f766e; margin-bottom:14px;">बालकाचे वजन व लसीकरण मार्गदर्शक</h2>
+
+      <div class="form-group">
+        <label>बाळाचे नाव (Child Name)</label>
+        <input type="text" id="childName" placeholder="उदा. आरव" />
+      </div>
+
+      <div class="row">
+        <div class="form-group">
+          <label>जन्मतारीख (Date of Birth)</label>
+          <input type="date" id="dob" />
+        </div>
+        <div class="form-group">
+          <label>सध्याचे वजन (kg)</label>
+          <input type="number" id="weight" step="0.1" placeholder="उदा. 8.5" />
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="calculate()">तपासा (Check Growth & Vaccines)</button>
+
+      <div id="result" class="result-box">
+        <div class="result-title" id="resName">बाळाची माहिती</div>
+        <div class="info-line" id="resAge"></div>
+        <div class="info-line" id="resWeight"></div>
+        <div class="info-line" id="resStatus"></div>
+
+        <div class="result-title" style="margin-top:12px;">पुढील / या वयातील प्रमुख लसी:</div>
+        <ul class="vaccine-list" id="resVaccines"></ul>
+
+        <button class="btn-whatsapp" onclick="shareWhatsApp()">WhatsApp वर शेअर करा</button>
+        <div class="note">
+          टीप: हे केवळ प्राथमिक मार्गदर्शनासाठी आहे. अचूक निदान आणि लसीकरणाच्या तारखांसाठी कृपया डॉक्टरांचा सल्ला घ्या.
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Shakambhari Clinic | Lanja, Ratnagiri
+    </div>
+  </div>
+
+  <script>
+    let lastSummary = "";
+
+    const schedule = [
+      { minMonths: 0, maxMonths: 1, title: "जन्मावेळी (At Birth)", vaccines: ["BCG", "OPV-0", "Hepatitis B (Birth Dose)"] },
+      { minMonths: 1, maxMonths: 2, title: "६ आठवडे (6 Weeks)", vaccines: ["DTwP/DTaP-1", "IPV-1", "Hib-1", "HepB-2", "Rotavirus-1", "PCV-1"] },
+      { minMonths: 2, maxMonths: 3, title: "१० आठवडे (10 Weeks)", vaccines: ["DTwP/DTaP-2", "IPV-2", "Hib-2", "HepB-3", "Rotavirus-2", "PCV-2"] },
+      { minMonths: 3, maxMonths: 5, title: "१४ आठवडे (14 Weeks)", vaccines: ["DTwP/DTaP-3", "IPV-3", "Hib-3", "HepB-4", "Rotavirus-3", "PCV-3"] },
+      { minMonths: 5, maxMonths: 8, title: "६ महिने (6 Months)", vaccines: ["Flu Vaccine (Influenza) - Dose 1 & 2 (1 month apart)", "Typhoid Conjugate Vaccine (TCV) - 6 to 9 months"] },
+      { minMonths: 8, maxMonths: 11, title: "९ महिने (9 Months)", vaccines: ["MMR-1 (किंवा MR)", "Vitamin A (1st dose)", "JE-1 (लागू असल्यास)"] },
+      { minMonths: 11, maxMonths: 14, title: "१२ महिने (12 Months)", vaccines: ["Hepatitis A - Dose 1"] },
+      { minMonths: 14, maxMonths: 17, title: "१५ महिने (15 Months)", vaccines: ["MMR-2", "Varicella (Chickenpox) - Dose 1", "PCV Booster"] },
+      { minMonths: 17, maxMonths: 22, title: "१६–१८ महिने (16–18 Months)", vaccines: ["DTwP/DTaP Booster-1", "IPV Booster-1", "Hib Booster"] },
+      { minMonths: 22, maxMonths: 60, title: "४ ते ५ वर्षे (4–5 Years)", vaccines: ["DTwP/DTaP Booster-2", "OPV / IPV", "MMR-3 (किंवा Varicella-2)"] },
+      { minMonths: 60, maxMonths: 240, title: "९ ते १२ वर्षे (9–12 Years)", vaccines: ["Tdap / Td", "HPV Vaccine (9–14 years)"] }
+    ];
+
+    function estimateExpectedWeight(months) {
+      if (months < 1) return 3.2;
+      if (months <= 12) return (months + 9) / 2;
+      if (months <= 72) return (months / 12) * 2 + 8;
+      return ((months / 12) * 7 - 5) / 2;
+    }
+
+    function calculate() {
+      const name = document.getElementById("childName").value.trim() || "बाळ";
+      const dobVal = document.getElementById("dob").value;
+      const weight = parseFloat(document.getElementById("weight").value);
+
+      if (!dobVal) {
+        alert("कृपया बाळाची जन्मतारीख निवडा.");
+        return;
+      }
+
+      const dob = new Date(dobVal);
+      const today = new Date();
+      let months = (today.getFullYear() - dob.getFullYear()) * 12 + (today.getMonth() - dob.getMonth());
+      if (today.getDate() < dob.getDate()) months--;
+      if (months < 0) months = 0;
+
+      const years = Math.floor(months / 12);
+      const remMonths = months % 12;
+      const ageText = years > 0 ? `${years} वर्षे ${remMonths} महिने` : `${months} महिने`;
+
+      const expWt = estimateExpectedWeight(months).toFixed(1);
+      let statusText = "";
+      let wtLine = `अपेक्षित वजन: सुमारे ${expWt} kg`;
+
+      if (!isNaN(weight) && weight > 0) {
+        wtLine = `सध्याचे वजन: ${weight} kg | अपेक्षित वजन: सुमारे ${expWt} kg`;
+        const diff = weight - expWt;
+        if (diff < -1.5) statusText = "स्थिती: वजन अपेक्षेपेक्षा कमी असू शकते — डॉक्टरांकडून तपासून घ्या.";
+        else if (diff > 2.5) statusText = "स्थिती: वजन अपेक्षेपेक्षा जास्त असू शकते — आहार व वाढीचा आढावा घ्या.";
+        else statusText = "स्थिती: वजन साधारणपणे योग्य मर्यादेत दिसत आहे.";
+      }
+
+      const match = schedule.find(s => months >= s.minMonths && months < s.maxMonths) || schedule[schedule.length - 1];
+      const vList = document.getElementById("resVaccines");
+      vList.innerHTML = "";
+      const liTitle = document.createElement("li");
+      liTitle.innerHTML = `<strong>${match.title}:</strong>`;
+      vList.appendChild(liTitle);
+
+      match.vaccines.forEach(v => {
+        const li = document.createElement("li");
+        li.textContent = v;
+        vList.appendChild(li);
+      });
+
+      document.getElementById("resName").textContent = `${name} - वाढ व लसीकरण तपशील`;
+      document.getElementById("resAge").textContent = `वय: ${ageText}`;
+      document.getElementById("resWeight").textContent = wtLine;
+      document.getElementById("resStatus").textContent = statusText;
+      document.getElementById("result").style.display = "block";
+
+      lastSummary = `*Shakambhari Clinic - बालक वाढ व लसीकरण*\nनाव: ${name}\nवय: ${ageText}\n${wtLine}\n${statusText ? statusText + "\n" : ""}प्रमुख टप्पा: ${match.title}\nलसी: ${match.vaccines.join(", ")}`;
+    }
+
+    function shareWhatsApp() {
+      if (!lastSummary) return;
+      const url = `https://wa.me/?text=${encodeURIComponent(lastSummary)}`;
+      window.open(url, "_blank");
+    }
+  </script>
+</body>
+</html>
